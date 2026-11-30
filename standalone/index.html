@@ -58,6 +58,12 @@ input,select{font:inherit;color:inherit}
 .step span{color:var(--muted);font-size:13px;line-height:1.45}
 .hero .cta{margin-top:30px;animation:rise .6s .9s backwards cubic-bezier(.2,.9,.3,1)}
 
+.legend{
+  margin-top:26px;font-size:13.5px;color:var(--muted);
+  animation:rise .6s .85s backwards cubic-bezier(.2,.9,.3,1);
+}
+.legend b{font-weight:700}
+
 /* ============ BUTTONS ============ */
 .btn{
   display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:12px;
@@ -201,6 +207,12 @@ select.search{width:auto;cursor:pointer}
   box-shadow:0 10px 30px rgba(0,0,0,.5);
 }
 #toast.show{transform:translate(-50%,0);opacity:1}
+#toast button{
+  margin-left:12px;color:var(--accent2);font-weight:700;text-decoration:underline;
+  pointer-events:auto;cursor:pointer;
+}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--text)}
 
 /* ============ ANIMATIONS ============ */
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
@@ -218,10 +230,14 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 20px;b
   <h1>Colle un lot de manga,<br>reçois son score <span class="grad">en 1 seconde</span></h1>
   <p>Manga Deal Radar note chaque lot d'occasion sur 100 — prix, état, complétude, rareté — et te dit&nbsp;: <b>fonce</b>, <b>négocie</b> ou <b>passe</b>.</p>
 
-  <div class="steps">
+  <div class="steps" id="steps">
     <div class="step"><span class="n">1</span><span class="ico">✍️</span><b>Saisis le lot</b><span>Prix demandé, nombre de tomes, prix du neuf. 30 secondes.</span></div>
     <div class="step"><span class="n">2</span><span class="ico">⚡</span><b>Score instantané</b><span>Une note sur 100 + le vrai prix par tome, en direct pendant que tu tapes.</span></div>
     <div class="step"><span class="n">3</span><span class="ico">🎯</span><b>Décide sereinement</b><span>Conseil clair : acheter, proposer un prix, ou passer ton chemin.</span></div>
+  </div>
+
+  <div class="legend">
+    Score /100 : <b style="color:var(--green)">80+ fonce</b> · <b style="color:var(--blue)">60+ bon deal</b> · <b style="color:var(--yellow)">40+ négocie</b> · <b style="color:var(--red)">&lt;40 passe</b>
   </div>
 
   <div class="cta">
@@ -235,7 +251,6 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 20px;b
       <button class="chip on" data-f="all">Tous</button>
       <button class="chip" data-f="Actif">👀 En veille</button>
       <button class="chip" data-f="Acheté">✅ Achetés</button>
-      <button class="chip" data-f="Raté">❌ Ratés</button>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <input class="search" id="search" placeholder="🔎 Rechercher une série…" oninput="render()">
@@ -262,7 +277,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 20px;b
 </main>
 
 <footer>
-  Manga Deal Radar — tes données restent dans ce navigateur (localStorage). Fonctionne hors-ligne, téléchargeable en un seul fichier HTML.
+  Manga Deal Radar — tes données restent dans ton navigateur. Fichier unique, fonctionne hors-ligne.
 </footer>
 
 <!-- MODAL -->
@@ -287,7 +302,9 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 20px;b
         </select>
       </div>
     </div>
-    <div style="margin:14px 0 8px;font-size:12.5px;color:var(--muted)">Facultatif — pour affiner le score</div>
+    <details style="margin-top:14px">
+      <summary style="cursor:pointer;font-size:13px;color:var(--muted);font-weight:600;padding:6px 0;user-select:none">⚙️ Affiner le score (facultatif)</summary>
+      <p style="color:var(--muted);font-size:12.5px;margin:10px 0">État, rareté, ancienneté… chaque info rend le score plus juste.</p>
     <div class="grid3">
       <div class="field"><label>État physique</label>
         <select id="f_etatPhysique"><option value="">—</option><option>Neuf</option><option>TBE</option><option>BE</option><option>Acceptable</option></select>
@@ -300,6 +317,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 20px;b
         <select id="f_anciennete"><option value="">—</option><option value="recent">Récente</option><option value="quelques_semaines">Quelques semaines</option><option value="ancien">Ancienne</option></select>
       </div>
     </div>
+    </details>
 
     <div class="preview" id="preview" style="display:none">
       <div class="ring"><svg width="74" height="74"><circle class="track" cx="37" cy="37" r="30"></circle><circle class="fill" id="pv_ring" cx="37" cy="37" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5"></circle></svg><div class="num" id="pv_num">–</div></div>
@@ -378,9 +396,17 @@ const RECO = {
 /* ============ HELPERS ============ */
 const $ = id => document.getElementById(id);
 const eur = n => new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(n||0);
-function toast(msg){
-  const t = $("toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 2600);
+function toast(msg, actionLabel, actionFn){
+  const t = $("toast");
+  t.innerHTML = esc(msg);
+  if(actionLabel){
+    const b = document.createElement("button");
+    b.textContent = actionLabel;
+    b.onclick = ()=>{ actionFn(); t.classList.remove("show"); };
+    t.appendChild(b);
+  }
+  t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 5000);
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(deals)); }
 function esc(s){ const d=document.createElement("div"); d.textContent=s||""; return d.innerHTML; }
@@ -449,7 +475,12 @@ function saveDeal(){
 }
 
 /* ============ RENDER ============ */
+function onboarding(){
+  $("steps").style.display = deals.length ? "none" : "grid";
+  document.querySelector(".hero").style.padding = deals.length ? "28px 20px 20px" : "";
+}
 function render(animate){
+  onboarding();
   const q = $("search").value.toLowerCase();
   const sort = $("sort").value;
   let list = deals.filter(d => (filter==="all"||d.etat===filter) && d.serie.toLowerCase().includes(q));
@@ -521,7 +552,12 @@ function countUp(){
   });
 }
 function setStatus(id,etat){ const d=deals.find(x=>x.id===id); if(d){ d.etat=etat; save(); render(); toast(etat==="Acheté"?"✅ Bravo pour cet achat !":etat==="Raté"?"👎 Noté comme raté":"👀 Remis en veille"); } }
-function delDeal(id){ deals=deals.filter(x=>x.id!==id); save(); render(true); toast("Lot supprimé"); }
+function delDeal(id){
+  const idx = deals.findIndex(x=>x.id===id);
+  const [removed] = deals.splice(idx,1);
+  save(); render(true);
+  toast("🗑 Lot supprimé", "Annuler", ()=>{ deals.splice(Math.min(idx,deals.length),0,removed); save(); render(true); });
+}
 function loadDemo(){
   deals.unshift(
     {id:Date.now()+1,dateAjout:new Date().toISOString(),serie:"One Piece — tomes 1 à 24",tomes:24,prix:45,prixNeuf:6.9,etat:"Actif",etatPhysique:"TBE",rarete:"Courant",anciennete:"ancien"},
@@ -549,6 +585,7 @@ function confetti(){
     setTimeout(()=>s.remove(),2400);
   }
 }
+onboarding();
 render();
 </script>
 </body>
