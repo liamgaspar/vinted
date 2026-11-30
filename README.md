@@ -40,6 +40,18 @@ npm run build    # outputs static files to client/dist/
 npm run preview  # preview the production build locally
 ```
 
+## Zero-install standalone version
+
+[`standalone/index.html`](standalone/index.html) is a **single, self-contained HTML file** (no build, no
+npm, no dependencies) with the same scoring engine and a streamlined, animated UI:
+
+- Serve it on any static server (drop the file in a folder, done), **or** just send the file itself —
+  double-clicking it works offline.
+- Everything lives in `localStorage`; nothing is sent anywhere.
+- Live score preview while you type, animated score rings, toasts, confetti on exceptional deals.
+
+It's a good entry point for anyone who wants to try the tool without installing anything.
+
 ## Deployment
 
 This is a fully static site — the `client/dist/` folder can be served by any static web
