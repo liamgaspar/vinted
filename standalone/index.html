@@ -133,7 +133,7 @@ select.search{width:auto;cursor:pointer}
 }
 .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.2)}
 .optional{opacity:.65;font-weight:400}
-.modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 
 /* live preview */
 .preview{
@@ -326,7 +326,8 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 20px;b
 
     <div class="actions">
       <button class="btn btn-ghost" onclick="closeForm()">Annuler</button>
-      <button class="btn btn-primary" onclick="saveDeal()">💾 Enregistrer le lot</button>
+      <button class="btn btn-ghost" onclick="saveDeal(true)">💾＋ Enregistrer et ajouter un autre</button>
+      <button class="btn btn-primary" onclick="saveDeal()">💾 Enregistrer</button>
     </div>
   </div>
 </div>
@@ -461,17 +462,23 @@ function updatePreview(reset){
 ["f_tomes","f_prix","f_prixNeuf","f_etatPhysique","f_tomesTotal","f_rarete","f_anciennete"]
   .forEach(i=>$(i).addEventListener("input", ()=>updatePreview(false)));
 
-function saveDeal(){
+function saveDeal(keepOpen){
   const d = readForm();
   if(!d.serie){ toast("⚠️ Donne un titre au lot"); $("f_serie").focus(); return; }
   if(!(d.tomes>0)){ toast("⚠️ Combien de tomes ?"); $("f_tomes").focus(); return; }
   if(!(d.prix>0)){ toast("⚠️ Quel prix demandé ?"); $("f_prix").focus(); return; }
   if(!(d.prixNeuf>0)){ toast("⚠️ Prix du neuf par tome ?"); $("f_prixNeuf").focus(); return; }
   deals.unshift({ id: Date.now(), dateAjout: new Date().toISOString(), ...d });
-  save(); closeForm(); render(true);
+  save();
   const r = scoreOf(d);
   if(r.score>=80) confetti();
   toast(r.score>=80 ? "🎉 Deal en or ajouté (score "+r.score+")" : "Lot ajouté — score "+r.score);
+  if(keepOpen){
+    $("f_serie").value=""; $("f_tomes").value=""; $("f_prix").value="";
+    $("f_serie").focus();
+    updatePreview(true);
+  } else closeForm();
+  render(true);
 }
 
 /* ============ RENDER ============ */
